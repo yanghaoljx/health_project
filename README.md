@@ -1,10 +1,22 @@
 # S-MAC
 
-**System-guided Multimodal Ageing Clock** estimates whole-body and seven system-specific model ages at one examination. Applying the same frozen model to repeated examinations gives longitudinal trajectories. Individual ageing pace is the slope of model age against elapsed time.
+The **System-guided Multimodal Ageing Clock (S-MAC)** estimates whole-body and seven system-specific model ages from a single health examination. Across repeated examinations, the slope of each model age over time estimates ageing pace.
 
-This is the seven-system implementation for the S-MAC study. It supersedes an earlier GRU prototype. The eight outputs are one whole-body estimate and seven system estimates. There is no additional “General” system. Weights from the earlier prototype are incompatible.
+[Model details](MODEL_CARD.md) · [Web interface](#web-interface) · [Training and analysis](smac/PIPELINE.md) · [Source code](smac/)
 
-## Start with the single-examination interface
+## Model architecture
+
+![Seven system encoders combine 70 clinical measurements with report embeddings. Solid arrows show prediction and dashed arrows show age supervision during training.](docs/images/smac-architecture.png)
+
+The model uses 70 clinical measurements, their observation masks, sex information and a shared examination report embedding. **Chronological age at the first valid examination is the training target** for all eight prediction heads. The structured predictors exclude chronological age.
+
+## Web interface
+
+![The English preview shows the body function fields on the left and eight model age outputs on the right. Optional chronological age appears separately in the comparison panel.](docs/images/smac-interface.png)
+
+The [single-examination interface](smac/web/) runs locally in English and Chinese. The optional **chronological age** field is used only in the browser to calculate the age gap after prediction. The prediction API rejects this field.
+
+### Run the preview
 
 From the root of this repository, use Python 3.12 in a virtual environment.
 
@@ -15,9 +27,7 @@ python -m pip install Flask==3.0.3
 python -m smac.web.server
 ```
 
-Open [the local interface](http://127.0.0.1:8766/) and select English or Chinese. Use the system menu to inspect the 70 measurement fields. The default preview starts blank and disables prediction until a compatible checkpoint is available locally.
-
-The optional **chronological age** field is in the comparison panel. The browser uses it to calculate the age gap after prediction. The prediction API rejects this field. Examination dates are used separately for longitudinal analyses.
+Open [the local interface](http://127.0.0.1:8766/) and use the system menu to browse the 70 fields. The blank preview shown above requires no data or weights. To run predictions, [configure a local checkpoint](#enable-local-predictions).
 
 ## Run the research code
 
@@ -55,3 +65,7 @@ The full model accepts a 2,560-dimensional report vector. The separate no-text m
 This source release contains no study records, report text, stored embeddings, participant-level predictions, fitted preprocessing statistics or trained weights. The tests generate artificial inputs locally. The analysis starts from locally supplied examination tables and aligned embeddings. Reproducing cohort estimates requires authorised access to those inputs.
 
 Keep all inputs, fitted checkpoints and derived files outside the repository. Run the prototype on your own computer and use only de-identified inputs. Do not submit records through issues or pull requests. This software is for research only.
+
+## Version note
+
+This seven-system implementation supersedes the earlier GRU prototype. The eighth output is whole-body model age. There is no additional “General” system. Earlier GRU checkpoints are incompatible with S-MAC.

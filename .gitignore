@@ -5,6 +5,8 @@
 !/README.md
 !/MODEL_CARD.md
 !/requirements.txt
+!/docs/images/smac-architecture.png
+!/docs/images/smac-interface.png
 !/smac/*.py
 !/smac/*.md
 !/smac/tests/test_*.py
