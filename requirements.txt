@@ -1,8 +1,8 @@
-numpy>=1.24
-pandas>=2.0
-scipy>=1.10
-scikit-learn>=1.3
-torch>=2.1
-matplotlib>=3.7
-lifelines>=0.28
-streamlit>=1.25
+# Core and web prototype. Python 3.12 was used for local testing.
+numpy==1.26.4
+pandas==2.2.2
+torch==2.4.1
+Flask==3.0.3
+statsmodels==0.14.6
+scipy==1.11.4
+pytest==7.4.4

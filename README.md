@@ -1,50 +1,57 @@
-# Longitudinal Multisystem Health-State Modelling
+# S-MAC
 
-Research code and final model weights for learning longitudinal, multisystem health states from repeated health examinations and estimating model age and age-gap velocity.
+**System-guided Multimodal Ageing Clock** estimates whole-body and seven system-specific model ages at one examination. Applying the same frozen model to repeated examinations gives longitudinal trajectories. Individual ageing pace is the slope of model age against elapsed time.
 
-## Repository contents
+This is the seven-system implementation for the S-MAC study. It supersedes an earlier GRU prototype. The eight outputs are one whole-body estimate and seven system estimates. There is no additional “General” system. Weights from the earlier prototype are incompatible.
 
-- `src/`: cohort construction, GRU training, ageing-trajectory analysis, outcome modelling, ablation analysis, NHANES validation and the Streamlit demo.
-- `models/multimodal/`: final multimodal GRU weights and inference configuration.
-- `models/numeric_only/`: final numeric-only model used for ablation and external validation.
+## Start with the single-examination interface
 
-No participant-level data, identifiers, report text, embeddings, figures, tables or training checkpoints are included.
+From the root of this repository, use Python 3.12 in a virtual environment.
 
-## Installation
+```sh
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install Flask==3.0.3
+python -m smac.web.server
+```
 
-```bash
+Open [the local interface](http://127.0.0.1:8766/) and select English or Chinese. Use the system menu to inspect the 70 measurement fields. The default preview starts blank and disables prediction until a compatible checkpoint is available locally.
+
+The optional **chronological age** field is in the comparison panel. The browser uses it to calculate the age gap after prediction. The prediction API rejects this field. Examination dates are used separately for longitudinal analyses.
+
+## Run the research code
+
+```sh
 python -m pip install -r requirements.txt
+python -m pytest -q
+python -m smac.train --help
+python -m smac.longitudinal --help
+python -m smac.associations --help
 ```
 
-## Data configuration
+| Task | Implementation |
+| --- | --- |
+| Check input definitions, units and system assignment | [Web field dictionary](smac/web/inputs.py) and [candidate variables](smac/prepare.py) |
+| Prepare a local study and fit the reference model | [Pipeline guide](smac/PIPELINE.md) and [training](smac/train.py) |
+| Inspect text fusion, network layers and the loss | [Model card](MODEL_CARD.md) and [PyTorch model](smac/model.py) |
+| Estimate age at one examination | [Inference](smac/inference.py) and [local web application](smac/web/server.py) |
+| Estimate longitudinal slopes and training-derived groups | [Longitudinal analysis](smac/longitudinal.py) |
+| Analyse system-specific associations with recorded disease | [Association analysis](smac/associations.py) |
 
-Private input data must remain outside version control. Configure paths with environment variables:
+## Enable local predictions
 
-```bash
-export HEALTH_STATE_RAW_CSV=/secure/path/raw_examinations.csv
-export HEALTH_STATE_DATA_DIR=/secure/path/Dataset
-export PATIENT_KEY_SALT='your-private-random-salt'
+Use compatible checkpoints trained on the same measurement dictionary. Set either or both environment variables before starting the server.
+
+```sh
+export SMAC_FULL_CHECKPOINT="$HOME/private/full_20260914.pt"
+export SMAC_NO_TEXT_CHECKPOINT="$HOME/private/no_text_20260914.pt"
+python -m smac.web.server
 ```
 
-Run the main workflow from the repository root:
+The full model accepts a 2,560-dimensional report vector. The separate no-text model accepts measurements without a report. To encode a de-identified document offline in the prototype, optionally install `transformers==4.51.3 safetensors==0.8.0 accelerate==1.8.1` and set `SMAC_QWEN_DIR` to a trusted local Qwen3-Embedding-4B directory. Details and limitations are in the [model card](MODEL_CARD.md).
 
-```bash
-python src/build_longitudinal_visit_table.py
-python src/health_state_gru.py
-python src/analyze_aging_trajectory.py
-python src/analyze_aging_factors.py
-```
+## Scope and privacy
 
-The training script expects locally generated Qwen3 report embeddings under the private data directory. These embeddings are not distributed.
+This source release contains no study records, report text, stored embeddings, participant-level predictions, fitted preprocessing statistics or trained weights. The tests generate artificial inputs locally. The analysis starts from locally supplied examination tables and aligned embeddings. Reproducing cohort estimates requires authorised access to those inputs.
 
-## Web demo
-
-```bash
-streamlit run src/web_app.py
-```
-
-The public package does not include the cohort-derived mean report embedding. The demo therefore uses a zero text reference unless a locally generated `mean_report_embedding.npy` is placed in `models/multimodal/web_artifacts/`. This fallback is for technical demonstration and can differ from the full multimodal model.
-
-## Intended use
-
-This repository is for research and reproducibility. It is not a medical device and must not be used for diagnosis, treatment decisions or individual clinical risk communication.
+Keep all inputs, fitted checkpoints and derived files outside the repository. Run the prototype on your own computer and use only de-identified inputs. Do not submit records through issues or pull requests. This software is for research only.
